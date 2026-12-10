@@ -968,6 +968,14 @@ class BasicChecker(_BasicChecker):
             # a pattern to expose module level attributes as class level ones.
             if isinstance(scope, nodes.ClassDef) and target.name in scope_locals:
                 continue
+            # ``str = str`` at module level binds a builtin into the module
+            # namespace so that it can be imported from there (a re-export).
+            if (
+                isinstance(scope, nodes.Module)
+                and utils.is_builtin(target.name)
+                and scope_locals.get(target.name) == [target]
+            ):
+                continue
             if target.name == lhs_name.name:
                 self.add_message(
                     "self-assigning-variable", args=(target.name,), node=target

@@ -1,5 +1,5 @@
 # pylint: disable=missing-docstring,too-few-public-methods
-# pylint: disable=unpacking-non-sequence,attribute-defined-outside-init,invalid-name
+# pylint: disable=unpacking-non-sequence,attribute-defined-outside-init,invalid-name,redefined-builtin
 
 class Class:
     pass
@@ -26,3 +26,13 @@ FOO, = [FOO]
 
 class RedefinedModuleLevel:
     FOO = FOO
+
+
+# Re-exporting a builtin from the module namespace, e.g. ``compat.str``
+str = str
+bytes = bytes
+
+
+def function_scope():
+    len = len  # [self-assigning-variable]
+    return len

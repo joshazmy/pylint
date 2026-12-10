@@ -1,0 +1,4 @@
+Fix a false positive for ``self-assigning-variable`` when a builtin is re-bound at module level
+(for example ``str = str`` in a compatibility module) so that it can be imported from that module.
+
+Refs #XXXX
