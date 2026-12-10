@@ -317,3 +317,20 @@ def test_an_operand_without_a_call_may_be_written_twice():
         pass
     if crates[0] > apples and apples > crates[0]: # [impossible-comparison]
         pass
+
+
+def test_a_name_rebound_by_a_walrus_may_be_two_values(text, pos, limit):
+    """``(pos := ...)`` rebinds ``pos``, so it is read before and after."""
+    if pos > limit and (pos := text.rfind(" ", 0, limit)) > 0 and pos < limit:
+        return text[:pos]
+    if pos + 1 > limit and (pos := text.find(" ")) > 0 and pos + 1 < limit:
+        return text[pos:]
+    if pos > 0 and len(text) > (limit := 3) and pos < limit:
+        return text
+    # A walrus on another name leaves ``limit`` as one value.
+    if limit > 0 and (end := len(text)) > 0 and limit < 0: # [impossible-comparison]
+        return text[:end]
+    # A comprehension variable does not rebind anything in the condition.
+    if pos > 0 and sum(pos for pos in text) > 0 and pos < 0: # [impossible-comparison]
+        return text
+    return text

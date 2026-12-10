@@ -1655,14 +1655,30 @@ class RefactoringChecker(checkers.BaseTokenChecker):
         A call is not. ``next(it) > 0 and next(it) < 10`` reads the iterator
         twice, so a text holding a call is only usable when the condition
         writes it once.
+
+        Neither is a name that ``node`` rebinds with a walrus: in
+        ``pos > 0 and (pos := find()) > 0 and pos < 0`` the two ``pos`` are
+        different values, so no operand reading it is usable.
         """
+        rebound_names = {
+            target.name
+            for target in node.nodes_of_class(nodes.AssignName)
+            if isinstance(target.parent, nodes.NamedExpr)
+        }
+        names: set[str] = set()
         counts: collections.Counter[str] = collections.Counter()
         impure_texts: set[str] = set()
         for statement in node.values:
             if not isinstance(statement, nodes.Compare):
                 continue
             for operand in (statement.left, *(right for _, right in statement.ops)):
+                if any(
+                    name.name in rebound_names
+                    for name in operand.nodes_of_class(nodes.Name)
+                ):
+                    continue
                 if isinstance(operand, nodes.Name):
+                    names.add(operand.name)
                     continue
                 if _numeric_operand_value(operand) is not None:
                     continue
@@ -1670,7 +1686,7 @@ class RefactoringChecker(checkers.BaseTokenChecker):
                 counts[text] += 1
                 if next(operand.nodes_of_class(_IMPURE_NODES), None) is not None:
                     impure_texts.add(text)
-        return {
+        return names | {
             text
             for text, count in counts.items()
             if count == 1 or text not in impure_texts
@@ -1925,7 +1941,7 @@ class RefactoringChecker(checkers.BaseTokenChecker):
         if isinstance(node, nodes.Name):
             # ``Name.name`` is typed ``Any``; pin it down for mypy.
             name: str = node.name
-            return name
+            return name if name in usable_texts else None
         value = _numeric_operand_value(node)
         if value is not None:
             const_values.append(value)
